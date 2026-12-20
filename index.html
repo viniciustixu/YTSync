@@ -11,34 +11,90 @@
   :root {
     --bg: #0f0f0f; --card: #1b1b1b; --card-2: #242424; --line: rgba(255,255,255,.1);
     --text: #f1f1f1; --muted: #aaaaaa; --accent: #ff0033; --accent-2: #cc0029;
-    --ok: #2ba640; --warn: #f9a825; --chip: rgba(255,255,255,.1); --chip-hover: rgba(255,255,255,.18);
+    --ok: #2ba640; --chip: rgba(255,255,255,.1); --chip-hover: rgba(255,255,255,.18);
     --shadow: 0 10px 40px rgba(0,0,0,.45);
+    --nav-h: 84px;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html, body { height: 100%; }
   body {
-    margin: 0; background: var(--bg); color: var(--text);
+    margin: 0; background: var(--bg); color: var(--text); overflow: hidden;
     font: 16px/1.6 Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
 
-  /* ---------- topo ---------- */
-  header { padding: 56px 0 28px; text-align: center; }
-  .logo { display: inline-flex; align-items: center; gap: 10px; font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
-  .logo .mark { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; }
-  .logo .mark svg { width: 24px; height: 24px; fill: #fff; }
-  header p { max-width: 560px; margin: 14px auto 0; color: var(--muted); font-size: 17px; }
+  /* ---------- telas ---------- */
+  .slides { position: fixed; inset: 0 0 var(--nav-h) 0; overflow: hidden; }
+  .slide {
+    position: absolute; inset: 0; overflow-y: auto;
+    display: flex; padding: 40px 24px;
+    opacity: 0; visibility: hidden; transform: translateX(40px);
+    transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s;
+  }
+  .slide.before { transform: translateX(-40px); }
+  .slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity .35s ease, transform .35s ease; }
+  .slide-inner { margin: auto; width: 100%; max-width: 640px; }
+  @media (prefers-reduced-motion: reduce) { .slide, .slide.active { transition: none; transform: none; } }
+
+  .kicker { display: inline-block; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  h1 { font-size: 40px; line-height: 1.15; letter-spacing: -.8px; margin: 0 0 14px; }
+  h2 { font-size: 32px; line-height: 1.2; letter-spacing: -.5px; margin: 0 0 12px; }
+  .lead { font-size: 18px; color: var(--muted); margin: 0 0 26px; }
+  .lead strong { color: var(--text); font-weight: 500; }
+
+  /* boas-vindas */
+  .center { text-align: center; }
+  .logo { display: inline-flex; align-items: center; gap: 12px; font-size: 40px; font-weight: 700; letter-spacing: -1px; margin-bottom: 22px; }
+  .logo .mark { width: 60px; height: 60px; border-radius: 16px; background: var(--accent); display: grid; place-items: center; box-shadow: 0 10px 40px rgba(255,0,51,.35); }
+  .logo .mark svg { width: 34px; height: 34px; fill: #fff; }
+  .center .lead { max-width: 540px; margin-left: auto; margin-right: auto; }
+  .facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 0 0 30px; }
+  .facts span { background: var(--chip); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 24px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; border: 0; cursor: pointer; font-family: inherit; transition: background .15s, transform .05s; }
+  .btn:hover { background: var(--accent-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn svg { width: 22px; height: 22px; fill: currentColor; flex: none; }
+  .btn.ghost { background: var(--chip); color: var(--text); font-weight: 500; }
+  .btn.ghost:hover { background: var(--chip-hover); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .note { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--card-2); font-size: 14px; color: var(--muted); }
+  .note b { color: var(--text); font-weight: 500; }
+
+  /* lista do passo 2 */
+  ol.how { margin: 0; padding-left: 22px; }
+  ol.how li { margin: 22px 0; color: var(--muted); font-size: 17px; }
+  ol.how li:first-child { margin-top: 0; }
+  ol.how li strong { color: var(--text); font-weight: 500; }
+  .tip { margin-top: 8px; font-size: 14px; color: var(--muted); }
+  .tip strong { color: var(--text); font-weight: 500; }
+  .note .url { margin: 2px 2px; }
+  code, .url { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 14px; }
+  .url { display: inline-flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 3px 4px 3px 10px; color: var(--text); }
+  .copy { border: 0; border-radius: 6px; background: var(--chip); color: var(--text); font-size: 12px; padding: 4px 8px; cursor: pointer; font-family: Roboto, "Segoe UI", system-ui, sans-serif; }
+  .copy:hover { background: var(--chip-hover); }
+
+  .mock { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+  .mock .txt { flex: 1; }
+  .mock .t1 { font-weight: 500; color: var(--text); }
+  .mock .t2 { font-size: 13px; color: var(--muted); }
+  .toggle { width: 40px; height: 22px; border-radius: 11px; background: #1a73e8; position: relative; flex: none; }
+  .toggle::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+
+  /* prints */
+  .shot { margin: 18px 0 4px; }
+  .shot img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+  .shot figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
 
   /* prévia da barrinha */
-  .preview { margin: 32px auto 0; max-width: 560px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); }
+  .preview { margin: 8px auto 0; max-width: 560px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; box-shadow: var(--shadow); text-align: left; }
   .fake-mast { display: flex; align-items: center; gap: 10px; background: var(--card-2); border-radius: 12px; padding: 10px 12px; }
   .fake-yt { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; letter-spacing: -.3px; }
   .fake-yt i { width: 26px; height: 18px; border-radius: 5px; background: var(--accent); display: grid; place-items: center; }
   .fake-yt i::after { content: ""; border-left: 7px solid #fff; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; margin-left: 2px; }
   .fake-search { flex: 1; height: 30px; border-radius: 15px; border: 1px solid var(--line); min-width: 40px; }
-  .bar { display: inline-flex; align-items: center; height: 34px; padding: 0 4px 0 12px; border-radius: 17px; background: var(--chip); flex: none; position: relative; }
+  .bar { display: inline-flex; align-items: center; height: 34px; padding: 0 4px 0 12px; border-radius: 17px; background: var(--chip); flex: none; outline: 2px solid var(--accent); outline-offset: 3px; }
   .bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; }
   .bar .b { width: 30px; height: 30px; display: grid; place-items: center; }
   .bar .b svg { width: 22px; height: 22px; fill: currentColor; }
@@ -46,187 +102,219 @@
   .bar .vol::after { content: ""; position: absolute; left: 60%; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
   .fake-create { height: 34px; padding: 0 12px; border-radius: 17px; background: var(--chip); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; flex: none; }
   .fake-avatar { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #7b5cff, #ff5c8a); flex: none; }
-  .pointer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 12px; }
-  .pointer b { color: var(--text); font-weight: 500; }
+  .credit { margin-top: 34px; font-size: 13px; color: var(--muted); }
 
-  /* ---------- passos ---------- */
-  main { padding: 20px 0 40px; }
-  .step { display: grid; grid-template-columns: 44px 1fr; gap: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin: 18px 0; }
-  .num { width: 44px; height: 44px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-weight: 700; font-size: 18px; }
-  .step h2 { margin: 6px 0 6px; font-size: 21px; letter-spacing: -.2px; }
-  .step p { margin: 0 0 12px; color: var(--muted); }
-  .step p strong { color: var(--text); font-weight: 500; }
-
-  .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; font-size: 16px; text-decoration: none; border: 0; cursor: pointer; transition: background .15s, transform .05s; }
-  .btn:hover { background: var(--accent-2); }
-  .btn:active { transform: translateY(1px); }
-  .btn svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
-  .btn.ghost { background: var(--chip); color: var(--text); font-weight: 500; }
-  .btn.ghost:hover { background: var(--chip-hover); }
-  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .note { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: var(--card-2); font-size: 14px; color: var(--muted); }
-  .note b { color: var(--text); font-weight: 500; }
-
-  /* lista de passos (passo 2) */
-  ol.how { margin: 0; padding-left: 22px; }
-  ol.how li { margin: 20px 0; color: var(--muted); }
-  ol.how li:first-child { margin-top: 4px; }
-  ol.how li .url { margin-top: 6px; }
-  ol.how li strong { color: var(--text); font-weight: 500; }
-  code, .url { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 14px; }
-  .url { display: inline-flex; align-items: center; gap: 8px; background: var(--card-2); border: 1px solid var(--line); border-radius: 8px; padding: 2px 4px 2px 10px; color: var(--text); }
-  .copy { border: 0; border-radius: 6px; background: var(--chip); color: var(--text); font: inherit; font-size: 12px; padding: 4px 8px; cursor: pointer; font-family: Roboto, "Segoe UI", system-ui, sans-serif; }
-  .copy:hover { background: var(--chip-hover); }
-
-  /* mock da opção */
-  .mock { margin: 14px 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
-  .mock .txt { flex: 1; }
-  .mock .t1 { font-weight: 500; }
-  .mock .t2 { font-size: 13px; color: var(--muted); }
-  .toggle { width: 40px; height: 22px; border-radius: 11px; background: #1a73e8; position: relative; flex: none; }
-  .toggle::after { content: ""; position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
-
-
-
-  .mobile-warn { display: none; margin: 24px 0 0; padding: 14px 16px; border-radius: 12px; background: rgba(249,168,37,.12); border: 1px solid rgba(249,168,37,.35); font-size: 15px; }
+  .mobile-warn { display: none; margin: 0 auto 24px; max-width: 540px; padding: 14px 16px; border-radius: 12px; background: rgba(249,168,37,.12); border: 1px solid rgba(249,168,37,.35); font-size: 15px; }
   body.is-mobile .mobile-warn { display: block; }
 
-
-  /* prints */
-  .shot { margin: 14px 0 4px; }
-  .shot img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); box-shadow: var(--shadow); }
-  .shot figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
-
-  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 10px 0 48px; }
+  /* ---------- navegação ---------- */
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: var(--nav-h);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+    padding: 0 24px; background: rgba(15,15,15,.92); border-top: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  nav .back { justify-self: start; }
+  nav .next { justify-self: end; }
+  nav .btn { padding: 12px 22px; font-size: 16px; }
+  nav .btn[hidden] { display: inline-flex; visibility: hidden; }
+  .dots { display: flex; gap: 10px; }
+  .dots button {
+    width: 10px; height: 10px; padding: 0; border: 0; border-radius: 5px; cursor: pointer;
+    background: rgba(255,255,255,.25); transition: width .25s, background .25s;
+  }
+  .dots button:hover { background: rgba(255,255,255,.45); }
+  .dots button[aria-current="step"] { width: 28px; background: var(--accent); }
+  .dots button.done { background: rgba(255,255,255,.6); }
 
   @media (max-width: 560px) {
-    header { padding-top: 36px; }
-    .step { grid-template-columns: 1fr; gap: 10px; padding: 20px; }
+    :root { --nav-h: 76px; }
+    .slide { padding: 28px 18px; }
+    h1 { font-size: 30px; } h2 { font-size: 26px; }
+    .logo { font-size: 32px; } .logo .mark { width: 50px; height: 50px; }
+    .lead { font-size: 16px; }
+    .slide-inner > .row .btn { width: 100%; }
+    nav { padding: 0 14px; gap: 8px; }
+    nav .btn { padding: 10px 16px; font-size: 15px; }
+    .dots { gap: 7px; }
     .fake-search, .fake-create, .fake-avatar { display: none; }
     .fake-mast { justify-content: space-between; }
-    .btn { width: 100%; justify-content: center; }
   }
 </style>
 <script>
   function ytsShot(img) {
     var fb = img.closest('figure').dataset.fallback;
-    if (fb) { ['', '-cap'].forEach(function (s) { var e = document.getElementById(fb + s); if (e) e.remove(); }); }
+    if (fb) { var e = document.getElementById(fb); if (e) e.remove(); }
   }
 </script>
 </head>
 <body>
 
-<header class="wrap">
-  <div class="logo">
-    <span class="mark"><svg viewBox="0 0 24 24"><path d="M15 3v11.2A3.5 3.5 0 1 1 13 11V6H9V3h6z"/></svg></span>
-    YTSync
-  </div>
-  <p>Sincronize o song request com o seu streamer: <strong>ele controla, todo mundo ouve junto</strong>. O atraso da sua live é ajustado em tempo real, então a música bate certinho com o que você vê. São 3 passos e leva 2 minutos.</p>
+<main class="slides">
 
-  <div class="mobile-warn">📱 O YTSync funciona no <b>Chrome do computador</b>. Abra esta página no PC para instalar.</div>
-</header>
+  <!-- 0. BOAS-VINDAS -->
+  <section class="slide" aria-label="Boas-vindas">
+    <div class="slide-inner center">
+      <div class="logo">
+        <span class="mark"><svg viewBox="0 0 24 24"><path d="M15 3v11.2A3.5 3.5 0 1 1 13 11V6H9V3h6z"/></svg></span>
+        YTSync
+      </div>
+      <p class="lead">Sincronize o song request com o seu streamer: <strong>ele controla, todo mundo ouve junto</strong>. O atraso da sua live é ajustado em tempo real, então a música bate certinho com o que você vê.</p>
+      <div class="mobile-warn">📱 O YTSync funciona no <b>Chrome do computador</b>. Abra esta página no PC para instalar.</div>
+      <div class="facts"><span>3 passos</span><span>2 minutos</span><span>Grátis</span></div>
+      <button class="btn" data-go="next">Começar
+        <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+      </button>
+    </div>
+  </section>
 
-<main class="wrap">
-
-  <!-- PASSO 1 -->
-  <section class="step" id="passo1">
-    <div class="num">1</div>
-    <div>
+  <!-- 1. TAMPERMONKEY -->
+  <section class="slide" aria-label="Passo 1">
+    <div class="slide-inner">
+      <span class="kicker">Passo 1 de 3</span>
       <h2>Instale o Tampermonkey</h2>
-      <p>É a extensão que roda o YTSync. É gratuita, oficial e usada por milhões de pessoas.</p>
+      <p class="lead">É a extensão que roda o YTSync. É gratuita, oficial e usada por milhões de pessoas.</p>
       <div class="row">
         <a class="btn" href="https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
           Baixar o Tampermonkey
         </a>
       </div>
-      <div class="note">Na loja, clique em <b>“Usar no Chrome”</b> e confirme.</div>
+      <div class="note">Na loja, clique em <b>“Usar no Chrome”</b> e confirme. Depois volte aqui e clique em <b>Próximo</b>.</div>
       <figure class="shot">
-        <img src="prints/1-loja.png" alt="Página do Tampermonkey na Chrome Web Store" loading="lazy" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
+        <img src="prints/1-loja.png" alt="Página do Tampermonkey na Chrome Web Store" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
         <figcaption>Clique em “Usar no Chrome”.</figcaption>
       </figure>
-
     </div>
   </section>
 
-  <!-- PASSO 2 -->
-  <section class="step" id="passo2">
-    <div class="num">2</div>
-    <div>
+  <!-- 2. PERMITIR SCRIPTS -->
+  <section class="slide" aria-label="Passo 2">
+    <div class="slide-inner">
+      <span class="kicker">Passo 2 de 3</span>
       <h2>Libere os scripts do usuário</h2>
-      <p>O Chrome pede uma autorização extra para o Tampermonkey funcionar.</p>
-
-      <div>
-        <ol class="how">
-          <li>Copie este endereço e cole na barra de endereços:
-            <span class="url">chrome://extensions <button class="copy" data-copy="chrome://extensions">Copiar</button></span>
-          </li>
-          <li>No cartão do <strong>Tampermonkey</strong>, clique em <strong>Detalhes</strong>.
-            <figure class="shot">
-              <img src="prints/2-detalhes.png" alt="Cartão do Tampermonkey em chrome://extensions" loading="lazy" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
-              <figcaption>O botão “Detalhes” fica no cartão do Tampermonkey.</figcaption>
-            </figure>
-          </li>
-          <li>Ative a chave <strong>“Permitir scripts do usuário”</strong> (em inglês: <em>Allow User Scripts</em>).</li>
-        </ol>
-        <div class="mock" id="mock-toggle" aria-hidden="true">
-          <div class="txt"><div class="t1">Permitir scripts do usuário</div><div class="t2">chrome://extensions → Tampermonkey → Detalhes</div></div>
-          <span class="toggle"></span>
-        </div>
-        <figure class="shot" data-fallback="mock-toggle">
-        <img src="prints/3-permitir.png" alt="Opção Permitir scripts do usuário ligada" loading="lazy" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
-      </figure>
-      </div>
-
+      <p class="lead">O Chrome pede uma autorização extra para o Tampermonkey funcionar.</p>
+      <ol class="how">
+        <li>Clique com o <strong>botão direito</strong> na extensão e vá em <strong>“Gerenciar extensão”</strong>.
+          <figure class="shot">
+            <img src="prints/2-gerenciar.png" alt="Botão direito no Tampermonkey, opção Gerenciar extensão" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
+          </figure>
+        </li>
+        <li>Na página que abrir, ative a chave <strong>“Permitir scripts do usuário”</strong>.
+          <figure class="shot">
+            <img src="prints/3-permitir.png" alt="Chave Permitir scripts do usuário ligada" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
+          </figure>
+        </li>
+      </ol>
     </div>
   </section>
 
-  <!-- PASSO 3 -->
-  <section class="step" id="passo3">
-    <div class="num">3</div>
-    <div>
+  <!-- 3. SCRIPT -->
+  <section class="slide" aria-label="Passo 3">
+    <div class="slide-inner">
+      <span class="kicker">Passo 3 de 3</span>
       <h2>Instale o script YTSync</h2>
-      <p>Clique no botão. O Tampermonkey abre uma tela de confirmação: é só clicar em <strong>Instalar</strong>.</p>
+      <p class="lead">Abra o YTSync no Greasy Fork e clique em <strong>Instalar este script</strong>. O Tampermonkey abre uma tela de confirmação: é só clicar em <strong>Instalar</strong>.</p>
       <div class="row">
-        <a class="btn" href="https://update.greasyfork.org/scripts/611730/YTSync%20%E2%80%94%20Viewer.user.js">
+        <a class="btn" href="https://greasyfork.org/pt-BR/scripts/611730-ytsync-viewer" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24"><path d="M15 3v11.2A3.5 3.5 0 1 1 13 11V6H9V3h6z"/></svg>
-          Instalar o YTSync
+          Abrir no Greasy Fork
         </a>
-        <a class="btn ghost" href="https://greasyfork.org/pt-BR/scripts/611730-ytsync-viewer" target="_blank" rel="noopener">Ver no Greasy Fork</a>
       </div>
       <figure class="shot">
-        <img src="prints/4-instalar.png" alt="Tela de instalação do Tampermonkey" loading="lazy" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
+        <img src="prints/4-instalar.png" alt="Tela de instalação do Tampermonkey" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
         <figcaption>Clique em “Instalar”.</figcaption>
       </figure>
-      <div class="note">O script <b>se atualiza sozinho</b>: quando sair uma versão nova, o Tampermonkey instala automaticamente (ou pergunta antes, dependendo da sua configuração).</div>
     </div>
   </section>
 
-  <div class="preview" aria-hidden="true">
-    <div class="fake-mast">
-      <span class="fake-yt"><i></i>YouTube</span>
-      <span class="fake-search"></span>
-      <span class="bar">
-        <span class="dot"></span>
-        <span class="b"><svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></span>
-        <span class="vol"></span>
-        <span class="b"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></span>
-      </span>
-      <span class="fake-create"><b>＋</b><span>Criar</span></span>
-      <span class="fake-avatar"></span>
+  <!-- 4. PRONTO -->
+  <section class="slide" aria-label="Pronto">
+    <div class="slide-inner center">
+      <span class="kicker">Tudo certo</span>
+      <h1>Pronto! Abra a live</h1>
+      <p class="lead">Se a live já estava aberta, <strong>atualize a página (F5)</strong>. Quando o streamer estiver usando o YTSync, aparece esta barrinha no topo do YouTube. Clique no <strong>▶</strong> e curta.</p>
+      <div class="preview" aria-hidden="true">
+        <div class="fake-mast">
+          <span class="fake-yt"><i></i>YouTube</span>
+          <span class="fake-search"></span>
+          <span class="bar">
+            <span class="dot"></span>
+            <span class="b"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+            <span class="vol"></span>
+            <span class="b"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></span>
+          </span>
+          <span class="fake-create"><b>＋</b><span>Criar</span></span>
+          <span class="fake-avatar"></span>
+        </div>
+      </div>
+      <div class="credit">Feito por Tixu · YTSync</div>
     </div>
-    <div class="pointer">Depois de instalar, aparece esta <b>barrinha no topo do YouTube</b> quando você abre a live.</div>
-  </div>
+  </section>
 
 </main>
 
-<footer>Feito por Tixu · YTSync</footer>
+<nav aria-label="Navegação do tutorial">
+  <button class="btn ghost back" data-go="prev">
+    <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+    Voltar
+  </button>
+  <div class="dots" role="tablist"></div>
+  <button class="btn next" data-go="next">
+    Próximo
+    <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+  </button>
+</nav>
 
 <script>
   (function () {
-    var ua = navigator.userAgent;
-    var isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
-    if (isMobile) document.body.classList.add('is-mobile');
+    if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) document.body.classList.add('is-mobile');
+
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var dotsBox = document.querySelector('.dots');
+    var back = document.querySelector('nav .back');
+    var next = document.querySelector('nav .next');
+    var cur = -1;
+
+    var dots = slides.map(function (s, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', s.getAttribute('aria-label'));
+      b.title = s.getAttribute('aria-label');
+      b.addEventListener('click', function () { go(i); });
+      dotsBox.appendChild(b);
+      return b;
+    });
+
+    function go(i, fromHash) {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      if (i === cur) return;
+      cur = i;
+      slides.forEach(function (s, k) {
+        s.classList.toggle('active', k === i);
+        s.classList.toggle('before', k < i);
+        s.setAttribute('aria-hidden', k === i ? 'false' : 'true');
+        if (k === i) s.scrollTop = 0;
+      });
+      dots.forEach(function (d, k) {
+        if (k === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
+        d.classList.toggle('done', k < i);
+      });
+      back.hidden = i === 0;
+      next.hidden = i === slides.length - 1;
+      if (!fromHash) history.replaceState(null, '', i ? '#' + i : location.pathname + location.search);
+    }
+
+    document.querySelectorAll('[data-go]').forEach(function (b) {
+      b.addEventListener('click', function () { go(cur + (b.dataset.go === 'next' ? 1 : -1)); });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.target.closest('input, textarea')) return;
+      if (e.key === 'ArrowRight') go(cur + 1);
+      if (e.key === 'ArrowLeft') go(cur - 1);
+    });
+    window.addEventListener('hashchange', function () { go(parseInt(location.hash.slice(1), 10) || 0, true); });
+    go(parseInt(location.hash.slice(1), 10) || 0, true);
 
     // botões "Copiar" (chrome:// não pode ser aberto por link, então copiamos)
     document.querySelectorAll('.copy').forEach(function (b) {
