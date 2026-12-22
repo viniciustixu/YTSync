@@ -50,7 +50,15 @@
   .logo .mark svg { width: 34px; height: 34px; fill: #fff; }
   .center .lead { max-width: 540px; margin-left: auto; margin-right: auto; }
   .facts { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 0 0 30px; }
-  .facts span { background: var(--chip); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+  .facts > span { background: var(--chip); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+
+  .browsers { margin: 0 0 30px; }
+  .browsers p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+  .browsers div { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+  .browsers button { padding: 9px 18px; border-radius: 999px; border: 2px solid transparent; background: var(--chip); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; transition: background .15s, border-color .15s; }
+  .browsers button:hover { background: var(--chip-hover); }
+  .browsers button[aria-pressed="true"] { border-color: var(--accent); background: rgba(255,0,51,.14); }
+  body:not([data-browser="chrome"]) .only-chrome { display: none; }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 24px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; font-size: 17px; text-decoration: none; border: 0; cursor: pointer; font-family: inherit; transition: background .15s, transform .05s; }
   .btn:hover { background: var(--accent-2); }
@@ -160,8 +168,18 @@
         YTSync
       </div>
       <p class="lead">Sincronize o song request com o seu streamer: <strong>ele controla, todo mundo ouve junto</strong>. O atraso da sua live é ajustado em tempo real, então a música bate certinho com o que você vê.</p>
-      <div class="mobile-warn">📱 O YTSync funciona no <b>Chrome do computador</b>. Abra esta página no PC para instalar.</div>
-      <div class="facts"><span>3 passos</span><span>2 minutos</span><span>Grátis</span></div>
+      <div class="mobile-warn">📱 O YTSync funciona <b>só no computador</b>. Abra esta página no PC para instalar.</div>
+      <div class="facts"><span><span id="steps">3</span> passos</span><span>2 minutos</span><span>Grátis</span></div>
+      <div class="browsers" role="group" aria-label="Seu navegador">
+        <p>Qual navegador você usa?</p>
+        <div>
+          <button type="button" data-browser="chrome">Chrome</button>
+          <button type="button" data-browser="edge">Edge</button>
+          <button type="button" data-browser="opera">Opera / GX</button>
+          <button type="button" data-browser="brave">Brave</button>
+          <button type="button" data-browser="firefox">Firefox</button>
+        </div>
+      </div>
       <button class="btn" data-go="next">Começar
         <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
       </button>
@@ -171,17 +189,17 @@
   <!-- 1. TAMPERMONKEY -->
   <section class="slide" aria-label="Passo 1">
     <div class="slide-inner">
-      <span class="kicker">Passo 1 de 3</span>
+      <span class="kicker step">Passo 1 de 3</span>
       <h2>Instale o Tampermonkey</h2>
       <p class="lead">É a extensão que roda o YTSync. É gratuita, oficial e usada por milhões de pessoas.</p>
       <div class="row">
-        <a class="btn" href="https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">
+        <a class="btn" id="store" href="https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
           Baixar o Tampermonkey
         </a>
       </div>
-      <div class="note">Na loja, clique em <b>“Usar no Chrome”</b> e confirme. Depois volte aqui e clique em <b>Próximo</b>.</div>
-      <figure class="shot">
+      <div class="note">Na loja, clique <span id="store-btn">em <b>“Usar no Chrome”</b></span> e confirme. Depois volte aqui e clique em <b>Próximo</b>.</div>
+      <figure class="shot only-chrome">
         <img src="prints/1-loja.png" alt="Página do Tampermonkey na Chrome Web Store" onload="ytsShot(this)" onerror="this.closest('figure').remove()">
         <figcaption>Clique em “Usar no Chrome”.</figcaption>
       </figure>
@@ -189,11 +207,11 @@
   </section>
 
   <!-- 2. PERMITIR SCRIPTS -->
-  <section class="slide" aria-label="Passo 2">
+  <section class="slide" aria-label="Passo 2" data-skip="firefox">
     <div class="slide-inner">
-      <span class="kicker">Passo 2 de 3</span>
+      <span class="kicker step">Passo 2 de 3</span>
       <h2>Libere os scripts do usuário</h2>
-      <p class="lead">O Chrome pede uma autorização extra para o Tampermonkey funcionar.</p>
+      <p class="lead">O <span id="browser-name">Chrome</span> pede uma autorização extra para o Tampermonkey funcionar.</p>
       <ol class="how">
         <li>Clique com o <strong>botão direito</strong> na extensão e vá em <strong>“Gerenciar extensão”</strong>.
           <figure class="shot">
@@ -212,7 +230,7 @@
   <!-- 3. SCRIPT -->
   <section class="slide" aria-label="Passo 3">
     <div class="slide-inner">
-      <span class="kicker">Passo 3 de 3</span>
+      <span class="kicker step">Passo 3 de 3</span>
       <h2>Instale o script YTSync</h2>
       <p class="lead">Abra o YTSync no Greasy Fork e clique em <strong>Instalar este script</strong>. O Tampermonkey abre uma tela de confirmação: é só clicar em <strong>Instalar</strong>.</p>
       <div class="row">
@@ -270,21 +288,62 @@
   (function () {
     if (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) document.body.classList.add('is-mobile');
 
-    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var CWS = 'https://chromewebstore.google.com/detail/dhdgffkkebhmkfjojejmpbldmpobfkfo';
+    var BROWSERS = {
+      chrome:  { name: 'Chrome',  store: CWS, btn: 'em <b>“Usar no Chrome”</b>' },
+      edge:    { name: 'Edge',    store: 'https://microsoftedge.microsoft.com/addons/detail/tampermonkey/iikmkjmpaadaobahmlepeloendndfphd', btn: 'em <b>“Obter”</b>' },
+      opera:   { name: 'Opera',   store: 'https://addons.opera.com/pt-br/extensions/details/tampermonkey-beta/', btn: 'em <b>“Adicionar ao Opera”</b>' },
+      brave:   { name: 'Brave',   store: CWS, btn: 'no <b>botão azul</b> de instalar' },
+      firefox: { name: 'Firefox', store: 'https://addons.mozilla.org/pt-BR/firefox/addon/tampermonkey/', btn: 'em <b>“Adicionar ao Firefox”</b>' }
+    };
+    function detect() {
+      var ua = navigator.userAgent;
+      if (/Firefox\//.test(ua)) return 'firefox';
+      if (/Edg\//.test(ua)) return 'edge';
+      if (/OPR\//.test(ua)) return 'opera';
+      return navigator.brave ? 'brave' : 'chrome';
+    }
+
+    var allSlides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var slides, dots;
     var dotsBox = document.querySelector('.dots');
     var back = document.querySelector('nav .back');
     var next = document.querySelector('nav .next');
     var cur = -1;
 
-    var dots = slides.map(function (s, i) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('aria-label', s.getAttribute('aria-label'));
-      b.title = s.getAttribute('aria-label');
-      b.addEventListener('click', function () { go(i); });
-      dotsBox.appendChild(b);
-      return b;
-    });
+    // Ajusta loja, textos e passos ao navegador. data-skip tira a tela do caminho.
+    function setBrowser(id) {
+      var b = BROWSERS[id];
+      document.body.dataset.browser = id;
+      document.querySelectorAll('.browsers button').forEach(function (x) {
+        x.setAttribute('aria-pressed', x.dataset.browser === id);
+      });
+      document.getElementById('store').href = b.store;
+      document.getElementById('store-btn').innerHTML = b.btn;
+      document.getElementById('browser-name').textContent = b.name;
+
+      slides = allSlides.filter(function (s) { return s.dataset.skip !== id; });
+      var steps = slides.filter(function (s) { return s.querySelector('.step'); });
+      document.getElementById('steps').textContent = steps.length;
+      steps.forEach(function (s, i) {
+        s.setAttribute('aria-label', 'Passo ' + (i + 1));
+        s.querySelector('.step').textContent = 'Passo ' + (i + 1) + ' de ' + steps.length;
+      });
+
+      dotsBox.textContent = '';
+      dots = slides.map(function (s, i) {
+        var d = document.createElement('button');
+        d.type = 'button';
+        d.setAttribute('aria-label', s.getAttribute('aria-label'));
+        d.title = s.getAttribute('aria-label');
+        d.addEventListener('click', function () { go(i); });
+        dotsBox.appendChild(d);
+        return d;
+      });
+      var i = Math.max(0, cur);
+      cur = -1;
+      go(i, true);
+    }
 
     function go(i, fromHash) {
       i = Math.max(0, Math.min(slides.length - 1, i));
@@ -314,7 +373,16 @@
       if (e.key === 'ArrowLeft') go(cur - 1);
     });
     window.addEventListener('hashchange', function () { go(parseInt(location.hash.slice(1), 10) || 0, true); });
-    go(parseInt(location.hash.slice(1), 10) || 0, true);
+    document.querySelectorAll('.browsers button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        try { localStorage.setItem('ytsync-browser', b.dataset.browser); } catch (e) {}
+        setBrowser(b.dataset.browser);
+      });
+    });
+    var saved = null;
+    try { saved = localStorage.getItem('ytsync-browser'); } catch (e) {}
+    cur = parseInt(location.hash.slice(1), 10) || 0;
+    setBrowser(BROWSERS[saved] ? saved : detect());
 
     // botões "Copiar" (chrome:// não pode ser aberto por link, então copiamos)
     document.querySelectorAll('.copy').forEach(function (b) {
