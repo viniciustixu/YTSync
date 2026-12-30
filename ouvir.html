@@ -76,8 +76,9 @@
   input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
   .numbers { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
-  /* só medindo o atraso: a live toca muda e invisível (display:none poderia parar o player) */
-  .room.outside .live { position: fixed; left: 0; top: 0; width: 320px; opacity: 0; pointer-events: none; z-index: -1; }
+  /* só medindo o atraso: a live toca muda e invisível (display:none poderia parar o player).
+     Se cair um anúncio nela (.ad), aparece para a pessoa poder pular. */
+  .room.outside:not(.ad) .live { position: fixed; left: 0; top: 0; width: 320px; opacity: 0; pointer-events: none; z-index: -1; }
   .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -333,7 +334,7 @@
   function closeLive() {
     if (live) { try { live.destroy(); } catch (e) {} }
     if (!$('live')) { var d = document.createElement('div'); d.id = 'live'; $('live-box').prepend(d); }
-    live = null; liveReady = false; latency = null; latSamples = [];
+    live = null; liveReady = liveStarted = toHead = false; latency = null; latSamples = [];
     liveFailed(false);
   }
   var liveBroken = false;
@@ -345,16 +346,17 @@
   // Abre (ou reabre) a live no ponto mais recente. O player nunca é destruído enquanto
   // funciona: isso trava o da música.
   function playLive() {
+    if (!liveReady || liveBroken) { openLive(); return; }
     latency = null; latSamples = []; liveSince = Date.now();
-    var id = liveReady && !liveBroken && (live.getVideoData() || {}).video_id;
-    if (!id) { openLive(); return; }
     if (outside) live.mute(); else live.unMute();
-    live.loadVideoById(id);
+    // recarregar traria anúncio novo: continua de onde parou e pula para o ao vivo (em readLatency)
+    toHead = liveStarted;
+    live.playVideo();
   }
 
   // Só música: a live toca muda por alguns segundos para medir o atraso e fecha.
-  var measuring = 0, measureFailed = false;
-  function measure() { measuring = Date.now(); measureFailed = false; playLive(); render(); }
+  var measuring = 0, adMs = 0, measureFailed = false;
+  function measure() { measuring = Date.now(); adMs = 0; measureFailed = false; playLive(); render(); }
   function endMeasure(ok) {
     measuring = 0; measureFailed = !ok;
     if (ok) { manualLat = Math.round(latency * 10) / 10; save('atraso', manualLat); }
@@ -397,9 +399,29 @@
 
   // ------------------------------------------------------------ atraso da live
   var latency = null, latSamples = [], lastSample = 0;
+  var liveStarted = false, toHead = false, headAt = 0;
+  // Anúncio antes da live: o player diz "não iniciado", mas o tempo anda.
+  var adPos = 0, adMovedAt = 0;
+  function liveAd() {
+    if (!liveReady || live.getPlayerState() !== -1) { adMovedAt = 0; return false; }
+    var t = (live.playerInfo || {}).currentTime || 0;
+    if (t !== adPos) { adPos = t; adMovedAt = Date.now(); }
+    return t > 0 && Date.now() - adMovedAt < 1500;
+  }
+  function showAd(v) {
+    $('room').classList.toggle('ad', v);
+    $('live-box').inert = outside && !v;
+  }
   // O player embutido informa a que horas o trecho na tela foi transmitido (ingestionTime).
   function readLatency() {
     if (!liveReady || live.getPlayerState() !== 1) return;
+    liveStarted = true;
+    if (toHead) {
+      if (Date.now() - liveSince < 1500) return;   // antes disso o player ainda não sabe onde é o ao vivo
+      toHead = false; headAt = Date.now();
+      live.seekTo(live.getDuration() + 3600, true);
+    }
+    if (Date.now() - headAt < 1200) return;
     var info = live.playerInfo || {}, ps = info.progressState;
     var at = info.currentTimeLastUpdated_;
     if (!ps || !(ps.ingestionTime > 0) || !at || at === lastSample) return;
@@ -437,10 +459,13 @@
     if (!enabled && !measuring) { pauseMusic(); return ['', 'Música pausada por você']; }
     if (outside) {
       if (measuring && latSamples.length >= 15) endMeasure(true);
-      else if (measuring && now - measuring > 60000) endMeasure(false);
+      else if (measuring && now - measuring - adMs > 60000) endMeasure(false);
+      var ad = !!measuring && liveAd();
+      if (ad) adMs += TICK_MS;                 // o tempo do anúncio não conta
+      showAd(ad);
       lat = manualLat;
       // se demorar (anúncio na live), toca com o último valor e corrige quando medir
-      if (measuring && now - measuring < 15000) { pauseMusic(); cover('Sincronizando com a live…', true); return ['wait', 'Só um instante']; }
+      if (measuring && now - measuring < 15000) { pauseMusic(); cover(ad ? 'Anúncio do YouTube: pule para sincronizar' : 'Sincronizando com a live…', !ad); return ['wait', 'Só um instante']; }
     } else {
       if (liveBroken) { pauseMusic(); return ['wait', 'Esperando a live abrir']; }
       var ls = liveReady ? live.getPlayerState() : -1;
@@ -532,7 +557,7 @@
     $('lat-hint').textContent = measureFailed
       ? 'Não consegui medir sozinho. Acerte com − e + até a música bater com a live.'
       : 'Medido ao entrar. Deixe a live no “ao vivo”; se a música sair do tempo, meça de novo.';
-    $('live-box').hidden = outside && !measuring; $('live-box').inert = outside; $('room').classList.toggle('outside', outside);
+    $('live-box').hidden = outside && !measuring; $('room').classList.toggle('outside', outside);
     $('play-icon').setAttribute('d', enabled ? 'M6 19h4V5H6v14zm8-14v14h4V5h-4z' : 'M8 5v14l11-7z');
     $('play').setAttribute('aria-label', enabled ? 'Pausar música' : 'Tocar música');
   }
@@ -545,7 +570,7 @@
   bump('lat-minus', function () { setLat(-0.5); }); bump('lat-plus', function () { setLat(0.5); });
   $('inside').addEventListener('change', function () {
     outside = !this.checked; save('aqui', outside ? '0' : '1');
-    if (outside) measure(); else { measuring = 0; playLive(); render(); }
+    if (outside) measure(); else { measuring = 0; showAd(false); playLive(); render(); }
   });
   $('unblock').addEventListener('click', unblock);
   $('measure').addEventListener('click', measure);
