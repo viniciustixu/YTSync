@@ -334,7 +334,7 @@
   function closeLive() {
     if (live) { try { live.destroy(); } catch (e) {} }
     if (!$('live')) { var d = document.createElement('div'); d.id = 'live'; $('live-box').prepend(d); }
-    live = null; liveReady = liveStarted = toHead = false; latency = null; latSamples = [];
+    live = null; liveReady = liveStarted = false; toHead = 0; latency = null; latSamples = [];
     liveFailed(false);
   }
   var liveBroken = false;
@@ -350,13 +350,13 @@
     latency = null; latSamples = []; liveSince = Date.now();
     if (outside) live.mute(); else live.unMute();
     // recarregar traria anúncio novo: continua de onde parou e pula para o ao vivo (em readLatency)
-    toHead = liveStarted;
+    toHead = liveStarted ? 2 : 0;
     live.playVideo();
   }
 
   // Só música: a live toca muda por alguns segundos para medir o atraso e fecha.
-  var measuring = 0, adMs = 0, measureFailed = false;
-  function measure() { measuring = Date.now(); adMs = 0; measureFailed = false; playLive(); render(); }
+  var measuring = 0, adMs = 0, headTries = 0, measureFailed = false;
+  function measure() { measuring = Date.now(); adMs = headTries = 0; measureFailed = false; playLive(); render(); }
   function endMeasure(ok) {
     measuring = 0; measureFailed = !ok;
     if (ok) { manualLat = Math.round(latency * 10) / 10; save('atraso', manualLat); }
@@ -399,15 +399,18 @@
 
   // ------------------------------------------------------------ atraso da live
   var latency = null, latSamples = [], lastSample = 0;
-  var liveStarted = false, toHead = false, headAt = 0;
+  var liveStarted = false, toHead = 0, headAt = 0;
   // Anúncio antes da live: o player diz "não iniciado", mas o tempo anda.
   var adPos = 0, adMovedAt = 0;
   function liveAd() {
     if (!liveReady || live.getPlayerState() !== -1) { adMovedAt = 0; return false; }
     var t = (live.playerInfo || {}).currentTime || 0;
     if (t !== adPos) { adPos = t; adMovedAt = Date.now(); }
-    return t > 0 && Date.now() - adMovedAt < 1500;
+    if (!(t > 0) || Date.now() - adMovedAt >= 1500) return false;
+    goHead();   // depois do anúncio a live volta de onde estava, já atrasada
+    return true;
   }
+  function goHead() { toHead = 2; liveSince = Date.now(); latency = null; latSamples = []; }
   function showAd(v) {
     $('room').classList.toggle('ad', v);
     $('live-box').inert = outside && !v;
@@ -418,8 +421,10 @@
     liveStarted = true;
     if (toHead) {
       if (Date.now() - liveSince < 1500) return;   // antes disso o player ainda não sabe onde é o ao vivo
-      toHead = false; headAt = Date.now();
+      // dois pulos: no primeiro o player ainda pode ter uma posição antiga do ao vivo
+      toHead--; headAt = liveSince = Date.now();
       live.seekTo(live.getDuration() + 3600, true);
+      if (toHead) return;
     }
     if (Date.now() - headAt < 1200) return;
     var info = live.playerInfo || {}, ps = info.progressState;
@@ -458,7 +463,10 @@
     if (blocked && !measuring) { cover('O navegador bloqueou o som'); return ['wait', 'Esperando seu clique']; }
     if (!enabled && !measuring) { pauseMusic(); return ['', 'Música pausada por você']; }
     if (outside) {
-      if (measuring && latSamples.length >= 15) endMeasure(true);
+      if (measuring && latSamples.length >= 15) {
+        // mais de 30 s não é atraso normal: a live não estava no ao vivo, mede outra vez
+        if (latency > 30 && headTries++ < 2) goHead(); else endMeasure(true);
+      }
       else if (measuring && now - measuring - adMs > 60000) endMeasure(false);
       var ad = !!measuring && liveAd();
       if (ad) adMs += TICK_MS;                 // o tempo do anúncio não conta
@@ -468,6 +476,7 @@
       if (measuring && now - measuring < 15000) { pauseMusic(); cover(ad ? 'Anúncio do YouTube: pule para sincronizar' : 'Sincronizando com a live…', !ad); return ['wait', 'Só um instante']; }
     } else {
       if (liveBroken) { pauseMusic(); return ['wait', 'Esperando a live abrir']; }
+      liveAd();
       var ls = liveReady ? live.getPlayerState() : -1;
       if ((ls === 2 && now - liveSince > 3000) || ls === 0) { pauseMusic(); return ['', ls === 0 ? 'A live terminou' : 'Live pausada']; }
       if (latency === null) {
