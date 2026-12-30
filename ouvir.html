@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>
+  // Teste no PC: o YouTube bloqueia músicas de gravadora em 127.0.0.1, mas não em localhost.
+  if (location.hostname === '127.0.0.1') location.replace(location.href.replace('//127.0.0.1', '//localhost'));
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YTSync - Ouvir</title>
+<meta name="description" content="Ouça a música do song request sincronizada, sem instalar nada.">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23ff0033'/%3E%3Cpath d='M15 5v9.2A3 3 0 1 1 13 11.4V7h-3V5h5z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f0f0f; --card: #1b1b1b; --card-2: #242424; --line: rgba(255,255,255,.1);
+    --text: #f1f1f1; --muted: #aaaaaa; --accent: #ff0033; --accent-2: #cc0029;
+    --ok: #2ba640; --warn: #f9a825; --chip: rgba(255,255,255,.1); --chip-hover: rgba(255,255,255,.18);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); font: 16px/1.5 Roboto, "Segoe UI", system-ui, -apple-system, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  .logo { display: inline-flex; align-items: center; gap: 9px; font-size: 20px; font-weight: 700; letter-spacing: -.4px; text-decoration: none; }
+  .logo .mark { width: 32px; height: 32px; border-radius: 9px; background: var(--accent); display: grid; place-items: center; }
+  .logo svg { width: 19px; height: 19px; fill: #fff; }
+  .who { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  header .btn { margin-left: auto; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 24px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; border: 0; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: var(--accent-2); }
+  .btn[disabled] { opacity: .6; cursor: default; }
+  .btn.ghost { background: var(--chip); font-weight: 500; font-size: 14px; padding: 8px 16px; }
+  .btn.ghost:hover { background: var(--chip-hover); }
+
+  /* escolha do streamer */
+  .pick { max-width: 560px; margin: 0 auto; padding: 12vh 24px 40px; text-align: center; }
+  .pick h1 { font-size: 34px; line-height: 1.2; letter-spacing: -.6px; margin: 0 0 12px; }
+  .pick p { color: var(--muted); margin: 0 0 26px; }
+  .pick form { display: flex; gap: 10px; }
+  .pick input { flex: 1; min-width: 0; padding: 12px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--card-2); }
+  .err { margin-top: 16px; color: #ff8a9c; font-size: 15px; }
+
+  /* sala */
+  .room { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 20px; padding: 20px 24px; max-width: 1720px; margin: 0 auto; align-items: start; }
+  .box { position: relative; aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; }
+  .box iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .live { max-height: calc(100vh - 110px); width: 100%; }
+  .cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: var(--card); color: var(--muted); }
+  .cover b { color: var(--text); font-size: 19px; font-weight: 500; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .card .box { aspect-ratio: auto; height: 200px; border-radius: 10px; }
+  .song { font-weight: 500; margin: 12px 0 2px; overflow-wrap: anywhere; }
+  .status { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); min-height: 21px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #808080; flex: none; }
+  .dot.ok { background: var(--ok); } .dot.wait { background: var(--warn); }
+  .controls { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .play { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--text); color: #0f0f0f; display: grid; place-items: center; cursor: pointer; flex: none; }
+  .play svg { width: 26px; height: 26px; fill: currentColor; }
+  input[type=range] { width: 100%; accent-color: var(--text); cursor: pointer; }
+  .controls output { font-size: 14px; color: var(--muted); width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .group { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; font-size: 14px; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .step { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .step button { width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--chip); cursor: pointer; }
+  .step button:hover { background: var(--chip-hover); }
+  .step output { min-width: 62px; text-align: center; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  label.line { cursor: pointer; }
+  input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .numbers { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  /* só medindo o atraso: a live toca muda e invisível (display:none poderia parar o player) */
+  .room.outside .live { position: fixed; left: 0; top: 0; width: 320px; opacity: 0; pointer-events: none; z-index: -1; }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .room.outside { grid-template-columns: minmax(0, 460px); justify-content: center; }
+  @media (max-width: 960px) { .room { grid-template-columns: minmax(0, 1fr); padding: 14px; } }
+  @media (max-width: 560px) {
+    header { padding: 12px 14px; } .who { display: none; }
+    .pick form { flex-direction: column; } .pick { padding-top: 8vh; } .pick h1 { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="./"><span class="mark"><svg viewBox="0 0 24 24"><path d="M15 3v11.2A3.5 3.5 0 1 1 13 11V6H9V3h6z"/></svg></span>YTSync</a>
+  <span class="who" id="who"></span>
+  <a class="btn ghost" id="change" href="ouvir.html?trocar" hidden>Trocar streamer</a>
+</header>
+
+<main>
+  <section class="pick" id="pick">
+    <h1 id="pick-title">Qual streamer você quer ouvir?</h1>
+    <p id="pick-text">Cole o link da live ou o @ do canal. Continue vendo a live no YouTube: a música toca aqui, no tempo certo.</p>
+    <form id="form">
+      <input id="input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@canal ou link da live" aria-label="@ do canal ou link da live">
+      <button class="btn" id="go">Ouvir</button>
+    </form>
+    <div class="err" id="err" role="alert" hidden></div>
+  </section>
+
+  <section class="room" id="room" hidden>
+    <div class="box live" id="live-box">
+      <div id="live"></div>
+      <div class="cover" id="live-cover" hidden>
+        <b>A live não abriu aqui</b>
+        <span>Ela pode não ter começado ainda, ou o canal não deixa assistir fora do YouTube.</span>
+        <button class="btn ghost" id="retry" type="button">Tentar de novo</button>
+      </div>
+    </div>
+
+    <aside class="card">
+      <div class="box">
+        <div id="music"></div>
+        <div class="cover" id="music-cover"><span class="spin" id="spin"></span><b id="music-msg">Conectando…</b><button class="btn" id="unblock" type="button" hidden>Clique para ouvir</button></div>
+      </div>
+      <div class="song" id="song"></div>
+      <div class="status" role="status"><span class="dot" id="dot"></span><span id="status">Só um instante</span></div>
+
+      <div class="controls">
+        <button class="play" id="play" type="button" aria-label="Pausar música"><svg viewBox="0 0 24 24"><path id="play-icon" d=""/></svg></button>
+        <input type="range" id="vol" min="0" max="100" aria-label="Volume da música">
+        <output id="vol-out"></output>
+      </div>
+
+      <div class="group">
+        <div class="line">
+          <span>Ajuste fino</span>
+          <span class="step">
+            <button type="button" id="adj-minus" aria-label="Atrasar a música">−</button>
+            <output id="adj"></output>
+            <button type="button" id="adj-plus" aria-label="Adiantar a música">+</button>
+          </span>
+        </div>
+        <p class="hint">Só mexa se ouvir a música fora do tempo: + adianta, − atrasa.</p>
+      </div>
+
+      <div class="group">
+        <div id="manual">
+          <div class="line">
+            <span>Atraso da live</span>
+            <span class="step">
+              <button type="button" id="lat-minus" aria-label="Diminuir atraso">−</button>
+              <output id="lat"></output>
+              <button type="button" id="lat-plus" aria-label="Aumentar atraso">+</button>
+            </span>
+          </div>
+          <p class="hint" id="lat-hint"></p>
+          <button class="btn ghost" id="measure" type="button" style="margin:10px 0 14px">Medir de novo</button>
+        </div>
+        <label class="line"><span>Assistir à live aqui na página</span><input type="checkbox" id="inside"></label>
+      </div>
+
+      <div class="group numbers" id="numbers"></div>
+    </aside>
+  </section>
+</main>
+
+<script src="https://www.youtube.com/iframe_api" async></script>
+<script>
+(function () {
+  'use strict';
+
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var params = new URLSearchParams(location.search);
+  // ?relay= só vale rodando no próprio computador (testes)
+  var SERVER = (LOCAL && params.get('relay')) || 'wss://ytsync-relay.ytsync-relay-worker.workers.dev/ws';
+
+  // Mesma lógica de sincronia do script do viewer; aqui a velocidade só aceita passos de 5%.
+  var TICK_MS = 250, SEEK_THRESHOLD = 1.0, START_FIX = 0.12, STOP_FIX = 0.03, FIX_RATE = 0.05;
+  var LAT_DEADBAND = 0.08, HISTORY_KEEP_MS = 150000;
+  var UC = /^UC[A-Za-z0-9_-]{22}$/, VID = /^[A-Za-z0-9_-]{11}$/;
+
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var v = localStorage.getItem('ytsync-' + k); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem('ytsync-' + k, v); } catch (e) {} }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function number(v, d) { v = Number(v); return Number.isFinite(v) ? v : d; }
+
+  // ------------------------------------------------------------ preferências
+  var volume = clamp(number(load('volume', 60), 60), 0, 100);
+  var adjustMs = number(load('ajuste', 0), 0);
+  var manualLat = clamp(number(load('atraso', 5), 5), 0, 120);
+  var outside = load('aqui', '0') !== '1';   // padrão: a live fica no YouTube e aqui só toca a música
+  var enabled = true;
+
+  // ------------------------------------------------------------ achar o canal
+  function getJson(url) {
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  // A API do Nightbot só acha o canal pelo @ e devolve o ID (UC...). Ela diferencia
+  // maiúsculas e o YouTube não: se não achar como veio, tenta tudo em minúsculas.
+  function byHandle(handle) {
+    var low = handle.toLowerCase();
+    return askNightbot(handle).catch(function (e) { if (low === handle) throw e; return askNightbot(low); });
+  }
+  function askNightbot(handle) {
+    return getJson('https://api.nightbot.tv/1/channels/y/' + encodeURIComponent('@' + handle)).then(function (j) {
+      var c = j.channel || {};
+      if (!UC.test(c.providerId)) throw new Error('sem id');
+      return { id: c.providerId, name: c.displayName || handle, handle: handle };
+    });
+  }
+  function videoIdFrom(text) {
+    var m = text.match(/(?:[?&]v=|youtu\.be\/|\/live\/|\/embed\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
+    return m ? m[1] : null;
+  }
+  function resolve(text) {
+    text = text.trim();
+    var video = videoIdFrom(text);
+    if (video) {
+      return getJson('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + video)).then(function (j) {
+        var url = decodeURIComponent(j.author_url || '');
+        var uc = url.match(/\/channel\/(UC[A-Za-z0-9_-]{22})/), at = url.match(/\/@([^/?#]+)/);
+        if (uc) return { id: uc[1], name: j.author_name || '', video: video };
+        if (!at) throw new Error('sem canal');
+        return byHandle(at[1]).then(function (c) { c.video = video; return c; });
+      });
+    }
+    var id = text.match(/(?:^|\/channel\/)(UC[A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/);
+    if (id) return Promise.resolve({ id: id[1], name: '' });
+    var handle = text.match(/@([^/?#\s]+)/) || text.match(/^([^/?#\s@]+)$/);
+    if (!handle) return Promise.reject(new Error('formato'));
+    var h = handle[1];
+    try { h = decodeURIComponent(h); } catch (e) {}
+    return byHandle(h);
+  }
+
+  function showError(msg) { $('err').textContent = msg; $('err').hidden = !msg; }
+
+  var preset = params.get('canal'), opening = false;
+  function open(text) {
+    if (opening) return;
+    if (!text.trim()) { showError('Cole o link da live ou o @ do canal.'); return; }
+    opening = true;
+    $('go').disabled = true; showError('');
+    resolve(text).then(start, function () {
+      showError(videoIdFrom(text) ? 'Não consegui abrir por esse link. Tente com o @ do canal.'
+        : 'Não achei esse streamer. Confira o @: ele precisa usar o Nightbot.');
+      $('pick-title').textContent = 'Qual streamer você quer ouvir?';
+      $('pick-text').hidden = $('form').hidden = false;
+    }).then(function () { opening = false; $('go').disabled = false; });
+  }
+  $('form').addEventListener('submit', function (e) { e.preventDefault(); open($('input').value); });
+
+  // ------------------------------------------------------------ relógio + relay
+  var chan = null, ws = null, wsOpen = false, retry = 1000, pingId = 0;
+  var online = false, delayMs = 0, history = [], samples = [], everConnected = false;
+  var clock = { offset: 0, rtt: 0, synced: false, now: function () { return Date.now() + clock.offset; } };
+
+  function onPong(m) {
+    var t1 = Date.now(), rtt = t1 - m.t0;
+    if (rtt < 0 || rtt > 10000) return;
+    samples.push({ rtt: rtt, off: m.ts - (m.t0 + t1) / 2, at: t1 });
+    while (samples.length > 30 || (samples.length && t1 - samples[0].at > 180000)) samples.shift();
+    var best = samples.reduce(function (a, b) { return b.rtt < a.rtt ? b : a; });
+    clock.offset = best.off; clock.rtt = best.rtt; clock.synced = true;
+  }
+  function ping() { if (ws && wsOpen) ws.send(JSON.stringify({ type: 'ping', id: ++pingId, t0: Date.now() })); }
+
+  function connect() {
+    var sock = ws = new WebSocket(SERVER + '?channel=' + encodeURIComponent(chan.id) + '&role=viewer');
+    sock.onopen = function () {
+      wsOpen = everConnected = true; retry = 1000;
+      sock.send(JSON.stringify({ type: 'hello', role: 'viewer', channel: chan.id }));
+      for (var i = 0; i < 8; i++) setTimeout(ping, i * 150);
+    };
+    sock.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (m.type === 'pong') onPong(m);
+      else if (m.type === 'welcome') { online = !!m.online; delayMs = m.delayMs || 0; history = Array.isArray(m.history) ? m.history.slice() : []; }
+      else if (m.type === 'state') { delayMs = m.delayMs || 0; addState(m.state); }
+      else if (m.type === 'streamer') online = !!m.online;
+    };
+    sock.onclose = function () {
+      wsOpen = false; samples = [];
+      setTimeout(connect, retry);
+      retry = Math.min(retry * 2, 15000);
+    };
+  }
+  function addState(s) {
+    if (!s || typeof s.at !== 'number') return;
+    history.push(s);
+    history.sort(function (a, b) { return a.at - b.at; });
+    var cutoff = clock.now() - HISTORY_KEEP_MS;
+    while (history.length > 2 && history[1].at < cutoff) history.shift();
+  }
+  // Onde o streamer estava no instante T (relógio do servidor).
+  function stateAt(T) {
+    if (!history.length) return null;
+    var s = history[0];
+    for (var i = 0; i < history.length && history[i].at <= T; i++) s = history[i];
+    if (!s.videoId) return null;
+    var elapsed = s.at <= T && s.playing ? ((T - s.at) / 1000) * s.rate : 0;
+    return { videoId: s.videoId, title: s.title, playing: s.playing && s.at <= T, pos: s.pos + elapsed, rate: s.rate };
+  }
+
+  // ------------------------------------------------------------ players do YouTube
+  var apiReady = new Promise(function (ok) {
+    if (window.YT && YT.Player) ok(); else window.onYouTubeIframeAPIReady = ok;
+  });
+  var live = null, liveReady = false, liveSince = 0;
+  var music = null, musicReady = false, wantedId = null, failedId = null, retries = 0, retryAt = 0;
+
+  function makeFrame(id, title, src) {
+    var f = document.createElement('iframe');
+    f.id = id; f.title = title; f.src = src;
+    f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    f.allowFullscreen = true;
+    $(id).replaceWith(f);
+  }
+
+  function openLive() {
+    closeLive();
+    liveSince = Date.now();
+    var base = chan.video ? chan.video + '?' : 'live_stream?channel=' + chan.id + '&';
+    makeFrame('live', 'Live', 'https://www.youtube.com/embed/' + base + 'enablejsapi=1&autoplay=1&playsinline=1&hl=pt-BR&origin=' + encodeURIComponent(location.origin) + (outside ? '&mute=1' : ''));
+    var me = live = new YT.Player('live', { events: {
+      onReady: function () { if (live === me) { liveReady = true; if (!outside) live.unMute(); } },
+      onAutoplayBlocked: function () { if (live === me && !outside) blocked = true; },
+      onError: function () { if (live === me) liveFailed(true); }
+    } });
+  }
+  function closeLive() {
+    if (live) { try { live.destroy(); } catch (e) {} }
+    if (!$('live')) { var d = document.createElement('div'); d.id = 'live'; $('live-box').prepend(d); }
+    live = null; liveReady = false; latency = null; latSamples = [];
+    liveFailed(false);
+  }
+  var liveBroken = false;
+  function liveFailed(v) {
+    liveBroken = v; $('live-cover').hidden = !v;
+    if (v && measuring) endMeasure(false);
+  }
+
+  // Abre (ou reabre) a live no ponto mais recente. O player nunca é destruído enquanto
+  // funciona: isso trava o da música.
+  function playLive() {
+    latency = null; latSamples = []; liveSince = Date.now();
+    var id = liveReady && !liveBroken && (live.getVideoData() || {}).video_id;
+    if (!id) { openLive(); return; }
+    if (outside) live.mute(); else live.unMute();
+    live.loadVideoById(id);
+  }
+
+  // Só música: a live toca muda por alguns segundos para medir o atraso e fecha.
+  var measuring = 0, measureFailed = false;
+  function measure() { measuring = Date.now(); measureFailed = false; playLive(); render(); }
+  function endMeasure(ok) {
+    measuring = 0; measureFailed = !ok;
+    if (ok) { manualLat = Math.round(latency * 10) / 10; save('atraso', manualLat); }
+    if (liveReady) live.pauseVideo();
+    render();
+  }
+
+  function openMusic(videoId, start) {
+    wantedId = videoId;
+    makeFrame('music', 'Música', 'https://www.youtube.com/embed/' + encodeURIComponent(videoId)
+      + '?enablejsapi=1&autoplay=1&playsinline=1&controls=0&disablekb=1&rel=0&hl=pt-BR&start=' + Math.max(0, Math.floor(start))
+      + '&origin=' + encodeURIComponent(location.origin));
+    music = new YT.Player('music', { events: {
+      onReady: function () { musicReady = true; applyVolume(); },
+      onAutoplayBlocked: function () { blocked = true; },
+      onError: function (e) {
+        // 2, 100, 101 e 150: o vídeo não pode tocar aqui. 5: falha passageira, tenta de novo.
+        if (e.data !== 5 || ++retries > 4) failedId = wantedId;
+        else retryAt = Date.now() + 1500 * retries;
+      }
+    } });
+  }
+  function applyVolume() {
+    if (!musicReady) return;
+    if (volume > 0) music.unMute();
+    music.setVolume(volume);
+  }
+  // Sem nenhum clique no site, o navegador pode bloquear o som: aí aparece "Clique para ouvir".
+  var blocked = false;
+  function neverClicked() { return !!navigator.userActivation && !navigator.userActivation.hasBeenActive; }
+  function unblock() {
+    blocked = false; playTry = 0; movedAt = Date.now();
+    if (!outside && liveReady) live.playVideo();
+    applyVolume();
+    if (musicReady) music.playVideo();
+  }
+  function pauseMusic() {
+    if (musicReady && music.getPlayerState() === 1) music.pauseVideo();
+  }
+
+  // ------------------------------------------------------------ atraso da live
+  var latency = null, latSamples = [], lastSample = 0;
+  // O player embutido informa a que horas o trecho na tela foi transmitido (ingestionTime).
+  function readLatency() {
+    if (!liveReady || live.getPlayerState() !== 1) return;
+    var info = live.playerInfo || {}, ps = info.progressState;
+    var at = info.currentTimeLastUpdated_;
+    if (!ps || !(ps.ingestionTime > 0) || !at || at === lastSample) return;
+    lastSample = at;
+    var v = at + clock.offset / 1000 - ps.ingestionTime;
+    if (!Number.isFinite(v) || v <= 0) return;
+    latSamples.push(v);
+    if (latSamples.length > 40) latSamples.shift();
+    var med = latSamples.slice().sort(function (a, b) { return a - b; })[latSamples.length >> 1];
+    // voltou ou avançou a live: esquece as amostras antigas na hora
+    if (latency !== null && latSamples.length > 3 && latSamples.slice(-3).every(function (x) { return Math.abs(x - latency) > 1.5; })) {
+      latSamples = latSamples.slice(-3); latency = v;
+    } else if (latency === null || latSamples.length < 20) latency = med;
+    else if (Math.abs(med - latency) > LAT_DEADBAND) latency += 0.05 * (med - latency);
+  }
+
+  // ------------------------------------------------------------ sincronia
+  var smooth = null, fixing = 0, rate = 1, lastDiff = null;
+  var loadingUntil = 0, seekUntil = 0, seekLead = 0.15, checkSeek = false, playTry = 0;
+  var lastPos = 0, movedAt = 0;
+
+  function resetFix() { smooth = null; fixing = 0; lastDiff = null; }
+  function setRate(r) { r = Math.round(r * 100) / 100; if (r !== rate) { rate = r; music.setPlaybackRate(r); } }
+  function cover(msg, loading) { $('unblock').hidden = !blocked; $('spin').hidden = !loading; $('music-cover').hidden = !msg; if (msg) $('music-msg').textContent = msg; }
+
+  // devolve [cor, texto]
+  function tick() {
+    var now = Date.now();
+    if (!wsOpen) { if (!clock.synced) return ['wait', everConnected ? 'Reconectando…' : 'Conectando…']; }
+    if (!clock.synced) { cover('Conectando…', true); return ['wait', 'Só um instante']; }
+    readLatency();
+
+    var lat = manualLat;
+    if (blocked && !measuring) { cover('O navegador bloqueou o som'); return ['wait', 'Esperando seu clique']; }
+    if (!enabled && !measuring) { pauseMusic(); return ['', 'Música pausada por você']; }
+    if (outside) {
+      if (measuring && latSamples.length >= 15) endMeasure(true);
+      else if (measuring && now - measuring > 60000) endMeasure(false);
+      lat = manualLat;
+      // se demorar (anúncio na live), toca com o último valor e corrige quando medir
+      if (measuring && now - measuring < 15000) { pauseMusic(); cover('Sincronizando com a live…', true); return ['wait', 'Só um instante']; }
+    } else {
+      if (liveBroken) { pauseMusic(); return ['wait', 'Esperando a live abrir']; }
+      var ls = liveReady ? live.getPlayerState() : -1;
+      if ((ls === 2 && now - liveSince > 3000) || ls === 0) { pauseMusic(); return ['', ls === 0 ? 'A live terminou' : 'Live pausada']; }
+      if (latency === null) {
+        pauseMusic();
+        return ['wait', now - liveSince > 20000 ? 'Dê play na live para sincronizar' : 'Medindo o atraso da live…'];
+      }
+      lat = latency;
+    }
+
+    if (!enabled) { pauseMusic(); return ['', 'Música pausada por você']; }
+    var tgt = stateAt(clock.now() - lat * 1000 - delayMs + adjustMs);
+    if (!tgt) {
+      pauseMusic(); resetFix(); $('song').textContent = '';
+      cover(online ? 'Nenhuma música tocando' : 'O streamer não está usando o YTSync agora');
+      return ['', online ? 'Esperando a próxima música' : 'Esperando o streamer'];
+    }
+    $('song').textContent = tgt.title || '';
+    if (failedId === tgt.videoId) { cover('O YouTube não deixa tocar esta música aqui'); return ['', 'Volta na próxima música']; }
+    if (failedId) { failedId = null; retries = retryAt = 0; }
+    if (!tgt.playing && !music) { cover('Música pausada pelo streamer'); return ['', 'Pausada pelo streamer']; }
+    cover('');
+
+    if (!music) { movedAt = now; openMusic(tgt.videoId, tgt.pos + 2); loadingUntil = now + 5000; return ['wait', 'Carregando música…']; }
+    if (!musicReady) return ['wait', 'Carregando música…'];
+
+    if (wantedId !== tgt.videoId) { retries = retryAt = 0; wantedId = null; }
+    if (retryAt && now < retryAt) return ['wait', 'Tentando de novo…'];
+    if (wantedId === null || retryAt) {
+      retryAt = 0; movedAt = now;
+      wantedId = tgt.videoId;
+      music.loadVideoById({ videoId: tgt.videoId, startSeconds: Math.max(0, tgt.pos + 1) });
+      loadingUntil = now + 3000; resetFix();
+      return ['wait', 'Trocando de música…'];
+    }
+
+    var pos = music.getCurrentTime() || 0, dur = music.getDuration() || Infinity, st = music.getPlayerState();
+    // getCurrentTime() estima o tempo entre avisos e nunca para; o valor cru mostra se está andando
+    var real = (music.playerInfo || {}).currentTime;
+    if (real === undefined) real = pos;
+    if (real !== lastPos) movedAt = now;
+    lastPos = real;
+
+    if (!tgt.playing || tgt.pos >= dur - 0.2) {
+      pauseMusic(); setRate(1); resetFix();
+      return ['', tgt.playing ? 'Esperando a próxima música' : 'Pausada pelo streamer'];
+    }
+    if (now < loadingUntil && st !== 1) return ['wait', 'Carregando música…'];
+    if (st !== 1 && st !== 3) {
+      if (now - movedAt > 5000 && neverClicked()) blocked = true;
+      if (now - playTry > 3000) { playTry = now; music.playVideo(); }
+      return ['wait', 'Carregando (pode ser um anúncio do YouTube)…'];
+    }
+    // às vezes o player trava carregando depois de um salto; pular de novo destrava
+    if (st === 3 && now - movedAt > 4000 && now > seekUntil) {
+      music.seekTo(tgt.pos + seekLead, true); seekUntil = now + 5000;
+    }
+    // parado mesmo "tocando": anúncio ou carregamento; espera andar antes de corrigir
+    if (st === 3 || now - movedAt > 2500) { resetFix(); return ['wait', 'Carregando (pode ser um anúncio do YouTube)…']; }
+    if (now < seekUntil) return ['wait', 'Sincronizando…'];
+
+    var raw = pos - tgt.pos;               // + = música adiantada
+    smooth = smooth === null ? raw : smooth + 0.25 * (raw - smooth);
+    lastDiff = smooth;
+    if (checkSeek) { seekLead = clamp(seekLead - smooth * 0.7, 0, 1.5); checkSeek = false; }
+
+    if (Math.abs(raw) > SEEK_THRESHOLD && Math.abs(smooth) > SEEK_THRESHOLD * 0.7) {
+      music.seekTo(tgt.pos + seekLead, true);
+      setRate(tgt.rate); resetFix();
+      seekUntil = now + 1500; checkSeek = true;
+      return ['wait', 'Sincronizando…'];
+    }
+    var dir = Math.sign(smooth);
+    if (!fixing && Math.abs(smooth) > START_FIX) fixing = dir;
+    else if (fixing && (Math.abs(smooth) < STOP_FIX || dir !== fixing)) fixing = 0;
+    setRate(tgt.rate * (1 - fixing * FIX_RATE));
+    return ['ok', fixing ? 'Sincronizado (ajuste fino)' : 'Sincronizado'];
+  }
+
+  // ------------------------------------------------------------ interface
+  function secs(v) { return v.toFixed(1).replace('.', ',') + ' s'; }
+  function render() {
+    $('vol').value = volume; $('vol-out').textContent = volume + '%';
+    $('adj').textContent = (adjustMs > 0 ? '+' : adjustMs < 0 ? '−' : '') + secs(Math.abs(adjustMs) / 1000);
+    $('lat').textContent = secs(manualLat);
+    $('inside').checked = !outside; $('manual').hidden = !outside;
+    $('measure').disabled = !!measuring; $('measure').textContent = measuring ? 'Medindo…' : 'Medir de novo';
+    $('lat-hint').textContent = measureFailed
+      ? 'Não consegui medir sozinho. Acerte com − e + até a música bater com a live.'
+      : 'Medido ao entrar. Deixe a live no “ao vivo”; se a música sair do tempo, meça de novo.';
+    $('live-box').hidden = outside && !measuring; $('live-box').inert = outside; $('room').classList.toggle('outside', outside);
+    $('play-icon').setAttribute('d', enabled ? 'M6 19h4V5H6v14zm8-14v14h4V5h-4z' : 'M8 5v14l11-7z');
+    $('play').setAttribute('aria-label', enabled ? 'Pausar música' : 'Tocar música');
+  }
+  $('vol').addEventListener('input', function () { volume = Number(this.value); save('volume', volume); applyVolume(); render(); });
+  $('play').addEventListener('click', function () { if (blocked) { unblock(); return; } enabled = !enabled; playTry = 0; render(); });
+  function bump(id, fn) { $(id).addEventListener('click', function () { fn(); render(); }); }
+  function setAdjust(d) { adjustMs = clamp(adjustMs + d, -10000, 10000); save('ajuste', adjustMs); }
+  function setLat(d) { manualLat = clamp(Math.round((manualLat + d) * 10) / 10, 0, 120); save('atraso', manualLat); }
+  bump('adj-minus', function () { setAdjust(-100); }); bump('adj-plus', function () { setAdjust(100); });
+  bump('lat-minus', function () { setLat(-0.5); }); bump('lat-plus', function () { setLat(0.5); });
+  $('inside').addEventListener('change', function () {
+    outside = !this.checked; save('aqui', outside ? '0' : '1');
+    if (outside) measure(); else { measuring = 0; playLive(); render(); }
+  });
+  $('unblock').addEventListener('click', unblock);
+  $('measure').addEventListener('click', measure);
+  $('retry').addEventListener('click', openLive);
+
+  function start(c) {
+    chan = c;
+    save('canal', c.handle ? '@' + c.handle : c.id);
+    var q = new URLSearchParams();
+    q.set('canal', c.handle ? '@' + c.handle : c.id);
+    if (c.video) q.set('live', c.video);
+    if (LOCAL && params.get('relay')) q.set('relay', params.get('relay'));
+    window.history.replaceState(null, '', '?' + q.toString().replace('%40', '@'));
+    $('who').textContent = c.name; $('change').hidden = false;
+    if (c.name) document.title = 'YTSync - ' + c.name;
+    $('pick').hidden = true; $('room').hidden = false;
+    render(); connect(); setInterval(ping, 10000);
+    return apiReady.then(function () {
+      if (outside) measure(); else openLive();
+      setInterval(function () {
+        var s = tick();
+        $('dot').className = 'dot ' + s[0]; $('status').textContent = s[1];
+        var shown = outside ? manualLat : latency;
+        $('numbers').textContent = 'Atraso da live: ' + (shown === null ? '—' : secs(shown))
+          + ' · Diferença: ' + (lastDiff === null ? '—' : Math.round(lastDiff * 1000) + ' ms');
+      }, TICK_MS);
+    });
+  }
+
+  // Link do streamer (?canal=@nome): entra direto
+  var presetLive = params.get('live');
+  if (preset) {
+    $('pick-title').textContent = 'Conectando…';
+    $('pick-text').hidden = $('form').hidden = true;
+    $('input').value = VID.test(presetLive || '') ? 'https://youtu.be/' + presetLive : preset;
+    open($('input').value);
+  } else $('input').value = load('canal', '');
+})();
+</script>
+</body>
+</html>
